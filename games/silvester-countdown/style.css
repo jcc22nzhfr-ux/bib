@@ -216,3 +216,9 @@ body.hide-next #evTitle { visibility: hidden; }
 body.hide-upcoming #nextUp { visibility: hidden; }
 /* Vor Veranstaltungsbeginn: Rakete steht still */
 .rocket.idle span { animation: none; }
+
+/* iPad: feste Ebenen bis zum unteren Bildschirmrand (large viewport), sonst bleibt unten ein Streifen */
+@supports (height: 100lvh) {
+  html, body { min-height: 100lvh; }
+  #bg, #shade, #fx, #balloons, #lights, #stage { bottom: auto; height: 100lvh; }
+}

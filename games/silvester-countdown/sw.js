@@ -1,5 +1,5 @@
-/* Service Worker: versionierter Cache. Mit Internet/Server immer zuerst die neueste Datei laden, ohne Verbindung aus dem Cache (offline-fähig). */
-var VERSION = 'v25';
+﻿/* Service Worker: versionierter Cache. Mit Internet/Server immer zuerst die neueste Datei laden, ohne Verbindung aus dem Cache (offline-fähig). */
+var VERSION = 'v26';
 var CACHE = 'countdown-chaos-' + VERSION;
 var ASSETS = ['./', 'index.html', 'style.css', 'logic.js', 'fx.js', 'sound.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
