@@ -120,6 +120,8 @@ input[type=range] { width: 100%; height: 5vh; accent-color: #ffe600; }
 #santa { position: fixed; left: 0; top: 0; z-index: 45; width: 20vh; height: 20vh; margin: -10vh 0 0 -10vh; will-change: transform; cursor: pointer; touch-action: manipulation; }
 #santa span { position: absolute; display: block; line-height: 1; }
 #santa .s-rocket { left: 50%; top: 50%; font-size: 15vh; transform: translate(-50%, -50%) rotate(var(--rot, 0rad)); filter: drop-shadow(0 0 2vh #ffe600) drop-shadow(0 0 4vh #ff2d95); }
+#santa .s-rocket, #santa .s-man { --amp: .8vh; animation: rshake .12s linear infinite; }
+body.reduced #santa .s-rocket, body.reduced #santa .s-man { animation: none; }
 #santa .s-man { left: 50%; top: 50%; font-size: 9vh; transform: translate(-50%, -62%); filter: drop-shadow(0 .5vh .5vh rgba(0,0,0,.5)); }
 #santa .s-bubble { left: 50%; bottom: 88%; transform: translateX(-50%); white-space: nowrap; font-size: 4.6vh; font-weight: 900; color: #c0102a; background: #fff; border: .5vh solid #c0102a; border-radius: 3vh; padding: 1vh 2vw; box-shadow: 0 0 3vh #fff8; }
 select, input[type=number], input[type=time], input[type=date], input[type=text], textarea { font: inherit; font-size: 2.8vh; padding: 1.2vh 1vw; border-radius: 1.6vh; border: 2px solid #fff8; background: #1b0a4d; color: #fff; min-height: 6.5vh; -webkit-user-select: text; user-select: text; }
