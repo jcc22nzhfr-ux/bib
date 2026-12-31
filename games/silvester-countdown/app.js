@@ -444,6 +444,7 @@
     if (lastTs <= startTs || !c.next) vm.progress = 1;
     else { var f0 = fr(c.prevTs), f1 = fr(c.next.ts); vm.progress = f0 + c.progress * (f1 - f0); }
     vm.stations = c.events; vm.startTs = startTs; vm.lastTs = lastTs;
+    vm.prestart = !!c.next && now < startTs;   // Veranstaltung hat noch nicht begonnen: Rakete steht still
     vm.final = !c.next || c.next === c.events[c.events.length - 1];   // letztes Ereignis = Endziel
     return vm;
   }
@@ -497,7 +498,8 @@
     }
     setCls('c-near', document.body, 'near', near);
     // Zittern, Funken und Leuchten der Rakete nehmen ab der Streckenhälfte exponentiell zu
-    var qi = Math.round((vm.intensity || 0) * 50) / 50, ik = qi + (vm.final ? 'f' : 's');
+    prestart = !!vm.prestart;
+    var qi = attempt ? 1 : Math.round((vm.intensity || 0) * 50) / 50, ik = qi + (vm.final ? 'f' : 's');
     if (cache.inten !== ik) {
       cache.inten = ik;
       rocketEl.style.setProperty('--i', qi);
@@ -505,6 +507,7 @@
       rocketEl.style.setProperty('--amp', ((0.08 + 0.8 * qi) * (vm.final ? 1.5 : 1)).toFixed(2) + 'vh');
     }
     setCls('c-shake', rocketEl, 'shaking', qi > 0);
+    setCls('c-idle', rocketEl, 'idle', prestart && !attempt);
     setCls('c-fnear', document.body, 'final-near', near && !!vm.final);
     setCls('c-after', stage, 'afterlast', !!vm.afterLast);
     if (!vm.finale) finaleOff = false;
@@ -527,13 +530,47 @@
     var d = new Date(now), p = function (n) { return n < 10 ? '0' + n : '' + n; };
     setText('clock', $('clock'), p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()));
     // Raketenfunken an der aktuellen Raketenposition
-    if (vm.finale || vm.empty) FX.setEmitter(null);
+    if (vm.finale || vm.empty || (prestart && !attempt)) FX.setEmitter(null);
     else {
       var r = rocketEl.getBoundingClientRect();
       FX.setEmitter(r.left - r.width * 0 - 4, r.top, 18 + vm.phase * 4 + (vm.intensity || 0) * (vm.final ? 180 : 120));
     }
   }
 
+  // Klick auf die Rakete: Looping mit Funkenstrahl nach hinten. Vor dem Beginn der Veranstaltung versucht sie zu starten:
+  // Sie zittert stark, sprüht Funken, ruckt nach vorn und wird immer wieder zurückgezogen. Nicht in der Demo (dort wird die Rakete gezogen).
+  var looping = false, attempt = false, prestart = false;
+  function playRocketAnim(frames, ms, ang, sparkN, onEnd) {
+    var anim = rocketEl.animate(frames, { duration: ms, easing: 'linear' });
+    (function step() {
+      if (!looping) return;
+      var t = (anim.currentTime || 0) / ms;
+      if (anim.playState === 'finished' || t >= 1) return;
+      var r = rocketEl.getBoundingClientRect();
+      FX.trail(r.left, r.top, ang(t), sparkN);
+      requestAnimationFrame(step);
+    })();
+    anim.onfinish = anim.oncancel = function () { looping = false; if (onEnd) onEnd(); };
+  }
+  rocketEl.addEventListener('click', function () {
+    if (looping || demo || S.reduced || !rocketEl.animate) return;
+    looping = true;
+    var i, frames = [];
+    if (prestart) {
+      attempt = true; tick();
+      var a = window.innerWidth * 0.035, ex = [0, 0.9, 0, 1.4, 0.1, 1.8, 0, 1.2, 0, 0];
+      var at = [0, 0.1, 0.17, 0.34, 0.41, 0.6, 0.67, 0.82, 0.9, 1];
+      for (i = 0; i < ex.length; i++) frames.push({ offset: at[i], transform: 'translateX(' + (ex[i] * a).toFixed(1) + 'px)', easing: ex[i] > (ex[i - 1] || 0) ? 'ease-out' : 'cubic-bezier(.7,0,1,.5)' });
+      playRocketAnim(frames, 2400, function () { return 0; }, 8, function () { attempt = false; tick(); });
+      return;
+    }
+    var R = window.innerHeight * 0.14, N = 48, th;
+    for (i = 0; i <= N; i++) {
+      th = (i / N) * Math.PI * 2;
+      frames.push({ transform: 'translate(' + (R * Math.sin(th)).toFixed(1) + 'px,' + (-R * (1 - Math.cos(th))).toFixed(1) + 'px) rotate(' + (-th).toFixed(3) + 'rad)' });
+    }
+    playRocketAnim(frames, 1800, function (t) { return -t * Math.PI * 2; }, 6);
+  });
   var lastCelebKey = '';
   function tick() {
     var now = Date.now();

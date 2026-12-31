@@ -78,6 +78,14 @@
     if (!reduced) for (i = 0; i < 6 && room(1); i++) glitter(x + rnd(-30, 30), y + rnd(-30, 30));
   }
 
+  // Funkenstrahl nach hinten, entgegen der Flugrichtung ang (Bogenmaß, Bildschirmkoordinaten)
+  function trail(x, y, ang, n) {
+    for (var i = 0; i < n && room(1); i++) {
+      var back = ang + Math.PI + rnd(-0.45, 0.45), s = rnd(120, 380);
+      spark(x + rnd(-3, 3), y + rnd(-3, 3), Math.cos(back) * s, Math.sin(back) * s, rnd(0.5, 1.1), Math.random() < 0.5 ? '#ffd54a' : pick(), rnd(2, 3.2), 40);
+    }
+  }
+
   function sparks(x, y, n) {
     for (var i = 0; i < n && room(1); i++) {
       var a = rnd(0, 6.28), s = rnd(60, 260);
@@ -239,7 +247,7 @@
     setPhase: function (p) { phase = p; },
     setReduced: function (b) { reduced = !!b; },
     setEmitter: function (x, y, rate) { emitter = x == null ? null : { x: x, y: y, rate: rate, acc: emitter ? emitter.acc : 0 }; },
-    confetti: confetti, bigConfetti: bigConfetti, sparks: sparks, popBalloon: popBalloon,
+    confetti: confetti, bigConfetti: bigConfetti, sparks: sparks, trail: trail, popBalloon: popBalloon,
     startShow: startShow, stopShow: stopShow, clear: clear,
     launch: launch, onBang: function (fn) { bangCb = fn; },
     isShowing: function () { return !!show; },
