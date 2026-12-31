@@ -63,6 +63,27 @@
     }
   }
 
+  // Goldener Ballon platzt: sehr großes Konfetti (große Stücke, Explosion plus Konfettiregen über die ganze Breite) und goldene Funken
+  function goldPop(x, y) {
+    var k = reduced ? 0.5 : 1, i, a, s, q, n = Math.round(220 * k);
+    for (i = 0; i < n && room(1); i++) {
+      a = rnd(0, 6.28); s = rnd(200, 900);
+      confettiPiece(x, y, Math.cos(a) * s, Math.sin(a) * s - 250, 420, rnd(3, 5.5));
+      q = P[P.length - 1]; q.w *= 2; q.h *= 2; q.tr = [];   // tr: Schweif (letzte Positionen)
+      if (i % 3 === 0) q.col = '#ffd54a';
+    }
+    n = Math.round(160 * k);
+    for (i = 0; i < n && room(1); i++) {
+      confettiPiece(rnd(0, W), rnd(-H * 0.4, -12), rnd(-60, 60), rnd(120, 320), 120, rnd(5, 8));
+      q = P[P.length - 1]; q.w *= 1.8; q.h *= 1.8;
+      if (i % 4 === 0) q.col = '#ffd54a';
+    }
+    n = Math.round(90 * k);
+    for (i = 0; i < n && room(1); i++) {
+      a = rnd(0, 6.28); s = rnd(150, 600);
+      spark(x, y, Math.cos(a) * s, Math.sin(a) * s, rnd(0.6, 1.3), i % 2 ? '#ffd54a' : '#fff6c0', 3, 160);
+    }
+  }
   // Ballon platzt: buntes Konfetti (Ballonfarbe + Mix), Funken und kurzer Glitzer
   function popBalloon(x, y, col) {
     var n = reduced ? 20 : 44, i, a, s;
@@ -175,6 +196,7 @@
       var d = Math.pow(q.drag, dt * 60);
       q.vx *= d; q.vy = q.vy * d + q.g * dt;
       if (q.t === 's') { q.px = q.x; q.py = q.y; }
+      if (q.tr) { q.tr.push(q.x, q.y); if (q.tr.length > 20) q.tr.splice(0, 2); }
       q.x += q.vx * dt; q.y += q.vy * dt;
       if (q.t === 'c') { q.rot += q.vr * dt; q.x += Math.sin(T * 3 + q.ph) * 18 * dt; if (q.y > H + 30) { P[p] = P[P.length - 1]; P.pop(); } }
       else if (q.t === 'g' && q.y > H + 10) { P[p] = P[P.length - 1]; P.pop(); }
@@ -207,7 +229,18 @@
     cx.lineCap = 'round';
     for (p = 0; p < P.length; p++) {
       q = P[p];
-      if (q.t === 's') {
+      if (q.t === 'c' && q.tr && q.tr.length >= 4) {
+        // Schweif: leuchtende Linie, die zum Ende hin dünner und blasser wird
+        var tr = q.tr, nt = tr.length / 2, fade = Math.min(1, q.life / 1.2), px = tr[0], py = tr[1], k;
+        cx.strokeStyle = q.col;
+        for (k = 1; k < nt; k++) {
+          cx.globalAlpha = 0.6 * fade * (k / nt);
+          cx.lineWidth = Math.max(1, q.h * 0.9 * (k / nt));
+          cx.beginPath(); cx.moveTo(px, py); px = tr[k * 2]; py = tr[k * 2 + 1]; cx.lineTo(px, py); cx.stroke();
+        }
+        cx.globalAlpha = 0.6 * fade; cx.lineWidth = Math.max(1, q.h * 0.9);
+        cx.beginPath(); cx.moveTo(px, py); cx.lineTo(q.x, q.y); cx.stroke();
+      } else if (q.t === 's') {
         cx.globalAlpha = Math.max(0, q.life / q.max);
         cx.strokeStyle = q.col; cx.lineWidth = q.size;
         cx.beginPath(); cx.moveTo(q.px, q.py); cx.lineTo(q.x, q.y); cx.stroke();
@@ -247,7 +280,7 @@
     setPhase: function (p) { phase = p; },
     setReduced: function (b) { reduced = !!b; },
     setEmitter: function (x, y, rate) { emitter = x == null ? null : { x: x, y: y, rate: rate, acc: emitter ? emitter.acc : 0 }; },
-    confetti: confetti, bigConfetti: bigConfetti, sparks: sparks, trail: trail, popBalloon: popBalloon,
+    confetti: confetti, bigConfetti: bigConfetti, sparks: sparks, trail: trail, popBalloon: popBalloon, goldPop: goldPop,
     startShow: startShow, stopShow: stopShow, clear: clear,
     launch: launch, onBang: function (fn) { bangCb = fn; },
     isShowing: function () { return !!show; },

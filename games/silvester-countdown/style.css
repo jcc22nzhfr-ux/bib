@@ -167,6 +167,18 @@ body.final-near .countdown { animation-duration: .25s; }
 body.flash #bg { animation: none; transition: none; }
 /* Feier-Ballons: fliegen einmal durchs Bild und bleiben bis dahin sichtbar (bzw. bis sie platzen) */
 .balloon.burst { animation-iteration-count: 1; animation-fill-mode: both; display: block !important; }
+/* Goldener Ballon: 40 % größer (9vh x 11vh -> 12.6vh x 15.4vh), leuchtet und glänzt */
+.balloon.golden { width: 12.6vh; height: 15.4vh; opacity: 1; z-index: 2;
+  background: radial-gradient(circle at 30% 28%, #fffbe0 0, #ffe27a 22%, #ffc400 55%, #b8860b 100%);
+  animation: floatUp calc(var(--dur) / var(--speed)) linear 1 both, goldGlow 1s ease-in-out infinite alternate; }
+.balloon.golden::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.85) 50%, transparent 65%); background-size: 250% 100%;
+  animation: goldShine 2.2s linear infinite; mix-blend-mode: overlay; }
+@keyframes goldGlow {
+  from { box-shadow: inset -1vh -1vh 2vh rgba(120,70,0,.3), 0 0 5vh 2vh rgba(255,200,0,.9), 0 0 10vh 4vh rgba(255,220,80,.6), 0 0 20vh 8vh rgba(255,235,140,.35); filter: brightness(1.05) drop-shadow(0 0 2vh rgba(255,215,0,.8)); }
+  to   { box-shadow: inset -1vh -1vh 2vh rgba(120,70,0,.3), 0 0 9vh 4vh rgba(255,215,40,1), 0 0 18vh 8vh rgba(255,235,120,.85), 0 0 32vh 14vh rgba(255,240,160,.5); filter: brightness(1.35) drop-shadow(0 0 4vh rgba(255,230,100,1)); }
+}
+@keyframes goldShine { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 
 /* Stationen auf der einen Zeitleiste (Symbol über, Uhrzeit unter der Leiste) */
 .stations { position: absolute; inset: 0; pointer-events: none; }
@@ -224,3 +236,9 @@ body.hide-upcoming #nextUp { visibility: hidden; }
   html, body { min-height: 100lvh; }
   #bg, #shade, #fx, #balloons, #lights, #stage { bottom: auto; height: 100lvh; }
 }
+
+/* Dicht beieinander liegende Stationen: Uhrzeit auf tieferer Zeile, Symbol der früheren Station entfällt, Ziel liegt oben */
+.station.row1 .s-tm { top: calc(50% + 5.4vh); }
+.station.row2 .s-tm { top: calc(50% + 8.2vh); }
+.station.nic .s-ic { visibility: hidden; }
+.station.final { z-index: 2; }

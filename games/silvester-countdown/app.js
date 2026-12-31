@@ -3,8 +3,8 @@
   'use strict';
   var L = window.CCLogic, FX = window.CCFx;
 
-  var APP_VERSION = 'v25';   // bei jeder Änderung zusammen mit sw.js und index.html (?v=) erhöhen
-  var LS_SET = 'cc.settings.v1', LS_FIRED = 'cc.fired.v1';
+  var APP_VERSION = 'v27';   // bei jeder Änderung zusammen mit sw.js und index.html (?v=) erhöhen
+  var LS_SET = 'cc.settings.v1', LS_FIRED = 'cc.fired.v1', LS_POPS = 'cc.pops.v1', LS_GOLD = 'cc.golden.v1';
   var ASSETS = ['./', 'index.html', 'style.css', 'logic.js', 'fx.js', 'sound.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
   var LIVE_WINDOW = 90000;   // Nur Ereignisse, die höchstens 90 s zurückliegen, werden noch gefeiert
   var CELEB_MS = 10000;      // Titel mindestens 10 s sichtbar
@@ -171,13 +171,43 @@
     }
   })();
 
+  // Gesamtzähler aller geplatzten Ballons (eigener Speicherschlüssel, unabhängig von den Einstellungen)
+  var popTotal = (function () { var n = parseInt(lsGet(LS_POPS), 10); return (isFinite(n) && n > 0) ? n : 0; })();
+  function showPopTotal() { var e = $('popTotal'); if (e) e.textContent = String(popTotal); }
+  function addPopTotal() { popTotal++; lsSet(LS_POPS, String(popTotal)); showPopTotal(); }
+
+  // Schalter für den goldenen Ballon (eigener Speicherschlüssel; Standard: an)
+  var goldenOn = lsGet(LS_GOLD) !== '0';
+  // Goldener Ballon: erscheint zufällig, ist 20 % größer, leuchtet und fliegt einmal nach oben
+  function spawnGolden(force) {
+    var box = $('balloons');
+    if (!box || document.body.classList.contains('reduced')) return false;
+    if (force !== true && !goldenOn) return false;   // zufälliges Erscheinen ausgeschaltet (der Demo-Knopf erzwingt es trotzdem)
+    var old = box.querySelector('.golden');
+    if (force === true && old) { old.parentNode.removeChild(old); old = null; }
+    if (document.hidden || old) return false;
+    var g = el('div', { className: 'balloon burst golden' });
+    g.style.left = (8 + Math.random() * 80) + '%';
+    g.style.setProperty('--c', '#ffc400');
+    g.style.setProperty('--dur', (14 + Math.random() * 6) + 's');
+    g.style.setProperty('--delay', '0s');
+    g.addEventListener('animationend', function (ev) { if (ev.animationName === 'floatUp' && g.parentNode) g.parentNode.removeChild(g); });
+    box.appendChild(g);
+    return true;
+  }
+  (function scheduleGolden() {
+    setTimeout(function () { spawnGolden(); scheduleGolden(); }, 25000 + Math.random() * 50000);
+  })();
+
   // Einen Ballon platzen lassen (Antippen oder Wischen); zählt für das Easteregg
   function popBalloonEl(b) {
     if (!b || b.classList.contains('popped')) return;
     var r = b.getBoundingClientRect();
     var col = b.style.getPropertyValue('--c') || '#ff2d95';
-    FX.popBalloon(r.left + r.width / 2, r.top + r.height / 2, col.trim());
-    Aud.pop();
+    var gold = b.classList.contains('golden');
+    if (gold) { FX.goldPop(r.left + r.width / 2, r.top + r.height / 2); Aud.pop(); setTimeout(function () { Aud.pop(); }, 120); setTimeout(function () { Aud.pop(); }, 260); }
+    else { FX.popBalloon(r.left + r.width / 2, r.top + r.height / 2, col.trim()); Aud.pop(); }
+    addPopTotal();
     if (b.classList.contains('burst')) {
       // Feier-Ballons kommen nicht wieder, sobald sie geplatzt sind
       if (b.parentNode) b.parentNode.removeChild(b);
@@ -436,11 +466,18 @@
     } else if (!c.events.length) vm.empty = true;
     else if (!cel) vm.finale = true;
     vm.list = nextList(c.events, now, 1);
+    // Vor Beginn der Veranstaltung zählt der Countdown bis zur Startzeit; danach läuft er zum ersten Ereignis
+    var startTs = L.eventTime(S.date, S.start);
+    if (c.next && now < startTs) {
+      vm.title = 'Beginn der Veranstaltung'; vm.remaining = startTs - now; vm.from = ''; vm.to = S.start;
+      vm.list = nextList(c.events, now, 0);
+    }
     if (cel) { vm.celeb = cel.text; if (!c.next) { vm.afterLast = true; vm.progress = 1; vm.from = ''; vm.to = cel.time; } }
     vm.nearMs = vm.remaining;
     vm.intensity = c.next ? effectCurve(c.progress) : 0;
     // Eine Zeitleiste: Beginn bis letztes Ereignis (Mitternacht), Stationen = Ereignisse
-    var startTs = L.eventTime(S.date, S.start), lastTs = c.events.length ? c.events[c.events.length - 1].ts : startTs;
+    // Stationen und Rakete liegen maßstäblich nach Uhrzeit: 2 Stunden sind doppelt so lang wie 1 Stunde
+    var lastTs = c.events.length ? c.events[c.events.length - 1].ts : startTs;
     var span0 = Math.max(1, lastTs - startTs), fr = function (ts) { return Math.max(0, Math.min(1, (ts - startTs) / span0)); };
     if (lastTs <= startTs || !c.next) vm.progress = 1;
     else { var f0 = fr(c.prevTs), f1 = fr(c.next.ts); vm.progress = f0 + c.progress * (f1 - f0); }
@@ -472,15 +509,19 @@
       s.style.left = (left * 100).toFixed(2) + '%';
       box.appendChild(s);
     }
-    add('start', 0, '🚩', S.start);
+    // Maßstäbliche Lage nach Uhrzeit. Liegen Stationen dicht beieinander, wandern die Uhrzeiten auf tiefere Zeilen
+    // und das Symbol der früheren Station entfällt, damit das Ziel immer sichtbar und lesbar bleibt.
+    var fx = [0].concat(evs.map(function (e) { return span > 0 ? Math.max(0, Math.min(1, (e.ts - vm.startTs) / span)) : 1; }));
+    var rows = [], k;
+    for (k = fx.length - 1; k >= 0; k--) rows[k] = (k < fx.length - 1 && fx[k + 1] - fx[k] < 0.07) ? (rows[k + 1] + 1) % 3 : 0;
+    function crowd(k) { return (k < fx.length - 1 && fx[k + 1] - fx[k] < 0.04 ? ' nic' : '') + (rows[k] ? ' row' + rows[k] : ''); }
+    add('start' + crowd(0), 0, '🚩', S.start);
     evs.forEach(function (e, idx) {
-      var pos = span > 0 ? Math.max(0, Math.min(1, (e.ts - vm.startTs) / span)) : 1;
       var cls = e.ts <= now ? 'done' : (e.id === nextId ? 'next' : 'future');
       if (idx === evs.length - 1) cls += ' final';
-      add(cls, pos, e.icon || '⭐', e.time);
+      add(cls + crowd(idx + 1), fx[idx + 1], e.icon || '⭐', e.time);
     });
-  }
-  function render(vm, now) {
+  }  function render(vm, now) {
     if (cache.phase !== vm.phase) {
       cache.phase = vm.phase;
       document.body.classList.remove('phase-1', 'phase-2', 'phase-3', 'phase-4', 'phase-5', 'phase-6', 'phase-7');
@@ -691,7 +732,7 @@
     $('setShowNext').checked = S.showNext; $('setShowUpcoming').checked = S.showUpcoming; $('setShowTitle').checked = S.showTitle; $('setTitle').value = S.title; $('setIconL').value = S.iconL; $('setIconR').value = S.iconR;
     $('setFinBig').value = S.finBig; $('setFinSmall').value = S.finSmall;
     $('setSound').checked = S.sound; $('setVol').value = S.volume; $('setReduced').checked = S.reduced; $('setStyle').value = S.style;
-    $('setEgg').checked = S.egg; $('setJingle').value = S.jingle; $('setEggCount').value = S.eggCount; $('setEggSecs').value = S.eggSecs;
+    $('setEgg').checked = S.egg; $('setJingle').value = S.jingle; $('setEggCount').value = S.eggCount; $('setEggSecs').value = S.eggSecs; $('setGolden').checked = goldenOn; showPopTotal();
     renderEvents(); updateWarns();
   }
 
@@ -832,6 +873,19 @@
   $('setEgg').addEventListener('change', function () { S.egg = $('setEgg').checked; popCount = 0; saveSettings(); toast('Gespeichert ✔'); });
   bindEgg('setEggCount', 'eggCount', 1, 50);
   bindEgg('setEggSecs', 'eggSecs', 2, 60);
+  $('setGolden').addEventListener('change', function () {
+    goldenOn = $('setGolden').checked; lsSet(LS_GOLD, goldenOn ? '1' : '0');
+    if (!goldenOn) { var g = document.querySelector('#balloons .golden'); if (g && g.parentNode) g.parentNode.removeChild(g); }
+    toast('Gespeichert ✔');
+  });
+  $('btnGolden').addEventListener('click', function () {
+    if (document.body.classList.contains('reduced')) { toast('Bitte „Animationen reduzieren“ ausschalten, sonst erscheint kein goldener Ballon.'); return; }
+    closeSettings(); Aud.init(); spawnGolden(true);
+  });
+  $('btnPopReset').addEventListener('click', function () {
+    if (!window.confirm('Ballonzähler auf 0 zurücksetzen?')) return;
+    popTotal = 0; lsSet(LS_POPS, '0'); showPopTotal(); toast('Zähler zurückgesetzt ♻️');
+  });
   $('btnEggTest').addEventListener('click', function () { closeSettings(); Aud.init(); Santa.start(); });
   $('setStyle').addEventListener('change', function () {
     S.style = $('setStyle').value; saveSettings();
