@@ -78,7 +78,12 @@
   }
 
   function sortedEvents(s) {
-    return s.events.map(function (e) {
+    var list = s.events.slice();
+    // Silvester: Mitternacht (0:00 Uhr) ist immer das letzte Ziel, auch wenn kein Ereignis dafür angelegt wurde
+    if (!list.some(function (e) { return e.time === '00:00'; })) {
+      list.push({ id: 'auto-0000', time: '00:00', title: 'FROHES NEUES JAHR!', icon: '🎆' });
+    }
+    return list.map(function (e) {
       return { id: e.id, time: e.time, title: e.title, icon: e.icon || '⭐', ts: eventTime(s.date, e.time) };
     }).sort(function (a, b) { return a.ts - b.ts || (a.id < b.id ? -1 : 1); });
   }

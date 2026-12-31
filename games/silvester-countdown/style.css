@@ -80,7 +80,7 @@ body.party .flyer { display: block; }
 .lane { position: absolute; left: 5vw; right: 5vw; top: 0; bottom: 0; }
 .rail { position: absolute; left: 0; right: 0; top: 50%; height: 2.6vh; transform: translateY(-50%); border-radius: 99px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.55) 0 1.6vh, rgba(255,255,255,.15) 1.6vh 3.2vh); border: .4vh solid #fff; box-shadow: 0 0 1.5vh #fff8; overflow: hidden; }
 .done { height: 100%; width: 0; background: linear-gradient(90deg, #7cff4d, #ffe600, #ff7a00, #ff2d95); background-size: 200% 100%; animation: gradMove 2s linear infinite; box-shadow: 0 0 2vh #ffe600; transition: width .35s linear; }
-.rocket { position: absolute; top: 50%; left: 0; margin: -0.3vh 0 0 -8vh; width: 0; height: 0; transition: left .35s linear; z-index: 2; }
+.rocket { position: absolute; top: 50%; left: 0; margin: -0.3vh 0 0 -5.8vh; width: 0; height: 0; transition: left .35s linear; z-index: 2; }
 .rocket span { position: absolute; left: 0; top: 0; font-size: 10vh; line-height: 1; transform: translate(-50%, -50%) rotate(45deg); display: block; filter: drop-shadow(0 0 1.5vh #ffe600) drop-shadow(0 0 3vh #ff2d95); animation: bob 1.6s ease-in-out infinite; }
 .track-wrap.draggable { touch-action: none; cursor: grab; }
 .track-wrap.draggable .rocket span { outline: .4vh dashed #ffe600; outline-offset: -1vh; border-radius: 50%; }
@@ -195,10 +195,18 @@ body.flash #bg { animation: none; transition: none; }
 .station.next .s-ic { font-size: 7vh; filter: drop-shadow(0 0 1.5vh #ffe600) drop-shadow(0 0 3vh #ff7a00); animation: pop .8s ease-in-out infinite alternate; }
 .station.next .s-tm { color: #ffe600; }
 .station.final .s-dot { background: #b04dff; width: 2.4vh; height: 2.4vh; }
-.station.final .s-ic { font-size: 9vh; }
+/* 0:00 Uhr: Symbol 25 % größer als die übrigen Symbole (5vh -> 6.25vh, nächstes 7vh -> 8.75vh) */
+.station.final .s-ic { font-size: 6.25vh; }
+.station.final.next .s-ic { font-size: 8.75vh; }
 .station.final.future .s-ic { opacity: .85; filter: drop-shadow(0 0 2vh #fff); }
+.fw-ic { width: 1.7em; height: 1.7em; vertical-align: bottom; overflow: visible; }
+.fw-burst { opacity: 0; transform-box: view-box; animation: fwBang 1.8s ease-out infinite; }
+.fw-rise { opacity: 0; animation: fwRise 1.8s ease-in infinite; }
+@keyframes fwBang { 0%, 25% { opacity: 0; transform: scale(.2); } 30% { opacity: 1; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.3); } }
+@keyframes fwRise { 0% { opacity: 1; transform: translateY(14px); } 25% { opacity: 1; transform: translateY(-4px); } 28%, 100% { opacity: 0; } }
+body.reduced .fw-burst, body.reduced .fw-rise { animation: none; opacity: 1; }
 body.near .station.next .s-ic { animation-duration: .3s; }
-body.final-near .station.next .s-ic { font-size: 11vh; animation-duration: .18s; filter: drop-shadow(0 0 3vh #fff) drop-shadow(0 0 6vh #ff7a00) drop-shadow(0 0 9vh #ff2d95); }
+body.final-near .station.next .s-ic { font-size: 13.75vh; animation-duration: .18s; filter: drop-shadow(0 0 3vh #fff) drop-shadow(0 0 6vh #ff7a00) drop-shadow(0 0 9vh #ff2d95); }
 body.reduced .station .s-ic { animation: none !important; }
 .ev-row input.ev-icon, .add-row input.ev-icon { flex: 0 0 9vh; width: 9vh; min-width: 0; text-align: center; font-size: 3.4vh; }
 

@@ -505,7 +505,9 @@
     cache.stations = key;
     var box = $('stations'); box.textContent = '';
     function add(cls, left, icon, time) {
-      var s = el('div', { className: 'station ' + cls }, [el('span', { className: 's-dot' }), el('span', { className: 's-ic', text: icon }), el('span', { className: 's-tm', text: time })]);
+      var ic = el('span', { className: 's-ic', text: icon === null ? '' : icon });
+      if (icon === null) ic.appendChild(fireworkIcon());
+      var s = el('div', { className: 'station ' + cls }, [el('span', { className: 's-dot' }), ic, el('span', { className: 's-tm', text: time })]);
       s.style.left = (left * 100).toFixed(2) + '%';
       box.appendChild(s);
     }
@@ -519,9 +521,34 @@
     evs.forEach(function (e, idx) {
       var cls = e.ts <= now ? 'done' : (e.id === nextId ? 'next' : 'future');
       if (idx === evs.length - 1) cls += ' final';
-      add(cls + crowd(idx + 1), fx[idx + 1], e.icon || '⭐', e.time);
+      add(cls + crowd(idx + 1), fx[idx + 1], e.time === '00:00' ? null : (e.icon || '⭐'), e.time);
     });
-  }  function render(vm, now) {
+  }
+  // Animiertes Symbol für 0:00 Uhr: Silvester-Raketen steigen auf und knallen (SVG + CSS, ohne Bilddatei)
+  function fireworkIcon() {
+    var NS = 'http://www.w3.org/2000/svg', cols = ['#ff4d6d', '#ffe600', '#00e5ff'], pos = [[28, 34], [72, 30], [50, 68]];
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('class', 'fw-ic'); svg.setAttribute('aria-hidden', 'true');
+    pos.forEach(function (p, i) {
+      var g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', 'fw-burst'); g.setAttribute('style', 'animation-delay:' + (i * 0.5) + 's;transform-origin:' + p[0] + 'px ' + p[1] + 'px');
+      var r = document.createElementNS(NS, 'line');   // aufsteigende Rakete
+      r.setAttribute('class', 'fw-rise'); r.setAttribute('style', 'animation-delay:' + (i * 0.5) + 's');
+      r.setAttribute('x1', p[0]); r.setAttribute('x2', p[0]); r.setAttribute('y1', p[1] + 40); r.setAttribute('y2', p[1] + 28);
+      r.setAttribute('stroke', '#fff'); r.setAttribute('stroke-width', 3); r.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(r);
+      for (var a = 0; a < 10; a++) {
+        var rad = a * Math.PI / 5, l = document.createElementNS(NS, 'line');
+        l.setAttribute('x1', (p[0] + Math.cos(rad) * 7).toFixed(1)); l.setAttribute('y1', (p[1] + Math.sin(rad) * 7).toFixed(1));
+        l.setAttribute('x2', (p[0] + Math.cos(rad) * 30).toFixed(1)); l.setAttribute('y2', (p[1] + Math.sin(rad) * 30).toFixed(1));
+        l.setAttribute('stroke', cols[(a + i) % 3]); l.setAttribute('stroke-width', 6); l.setAttribute('stroke-linecap', 'round');
+        g.appendChild(l);
+      }
+      svg.appendChild(g);
+    });
+    return svg;
+  }
+  function render(vm, now) {
     if (cache.phase !== vm.phase) {
       cache.phase = vm.phase;
       document.body.classList.remove('phase-1', 'phase-2', 'phase-3', 'phase-4', 'phase-5', 'phase-6', 'phase-7');
