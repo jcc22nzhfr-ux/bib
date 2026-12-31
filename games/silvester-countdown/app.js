@@ -97,6 +97,22 @@
 
   // ---------- Hilfsfunktionen UI ----------
   function setText(key, node, val) { if (cache[key] !== val) { cache[key] = val; node.textContent = val; } }
+  // Titel mit Farbverlauf: Text und Emojis getrennt, sonst werden Emojis als einfarbige Silhouette gezeichnet.
+  var EMOJI_RE = null;
+  try { EMOJI_RE = new RegExp('([\\p{Extended_Pictographic}\\p{Regional_Indicator}\\u200D\\uFE0F\\u{1F3FB}-\\u{1F3FF}]+)', 'u'); } catch (e) { EMOJI_RE = null; }
+  function setTitle(node, val) {
+    if (cache.title === val) return;
+    cache.title = val;
+    node.textContent = '';
+    var parts = EMOJI_RE ? val.split(EMOJI_RE) : [val];
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i]) continue;
+      var s = document.createElement('span');
+      if (i % 2 === 0) s.className = 't';
+      s.textContent = parts[i];
+      node.appendChild(s);
+    }
+  }
   function setCls(key, node, cls, on) { if (cache[key] !== on) { cache[key] = on; node.classList.toggle(cls, on); } }
   var toastTimer = 0;
   function toast(msg) {
@@ -493,7 +509,7 @@
     setCls('c-after', stage, 'afterlast', !!vm.afterLast);
     if (!vm.finale) finaleOff = false;
     setCls('c-finoff', stage, 'fin-off', finaleOff && vm.finale);
-    setText('title', $('evTitle'), vm.empty ? 'Noch keine Ereignisse – tippe auf ⚙️' : vm.title);
+    setTitle($('evTitle'), vm.empty ? 'Noch keine Ereignisse – tippe auf ⚙️' : vm.title);
     setText('cd', $('countdown'), L.formatCountdown(vm.remaining));
     setText('celeb', $('celebrate'), vm.celeb || '');
     var pct = (Math.max(0, Math.min(1, vm.progress)) * 100).toFixed(2) + '%';

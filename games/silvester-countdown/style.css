@@ -42,8 +42,9 @@ body:not(.phase-1) .bulb { opacity: .9; }
 
 .hero { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 0; position: relative; }
 .ev-title { font-size: min(7.5vh, 6vw); font-weight: 900; text-transform: uppercase; line-height: 1.05; max-width: 96vw; padding: .5vh 2vw;
-  background: linear-gradient(90deg, #ffe600, #ff7ad9, #00e5ff, #ffe600); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
-  filter: drop-shadow(0 .3vh .3vh rgba(0,0,0,.6)) drop-shadow(0 0 1.5vh #ff2d95); animation: gradMove 5s linear infinite; }
+  filter: drop-shadow(0 .3vh .3vh rgba(0,0,0,.6)) drop-shadow(0 0 1.5vh #ff2d95); }
+/* Farbverlauf nur auf Text-Teilen; Emojis bleiben ausserhalb, sonst werden sie als Silhouette gezeichnet */
+.ev-title .t { background: linear-gradient(90deg, #ffe600, #ff7ad9, #00e5ff, #ffe600); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: gradMove 5s linear infinite; }
 .countdown { font-size: min(20vw, 33vh); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; padding: .5vh 3vw;
   background: linear-gradient(180deg, #fff 0%, #ffe600 35%, #ff3cac 75%, #7b2ff7 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
   filter: drop-shadow(0 .5vh .4vh rgba(0,0,0,.65)) drop-shadow(0 0 var(--glow) #00e5ff) drop-shadow(0 0 calc(var(--glow) * 2) #ff2d95);
@@ -149,7 +150,7 @@ textarea { font-size: 2vh; font-family: ui-monospace, Menlo, monospace; width: 1
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 
 body.reduced #bg, body.reduced .balloon, body.reduced .bulb, body.reduced .logo, body.reduced .countdown,
-body.reduced .ev-title, body.reduced .celebrate, body.reduced .goal, body.reduced .rocket span, body.reduced .mile,
+body.reduced .ev-title .t, body.reduced .celebrate, body.reduced .goal, body.reduced .rocket span, body.reduced .mile,
 body.reduced .flag, body.reduced .done, body.reduced .mega, body.reduced .fin-big, body.reduced .start-box h1 { animation: none !important; }
 body.reduced .balloon { bottom: 10vh; }
 body.reduced .balloon.extra, body.reduced .flyer { display: none !important; }
