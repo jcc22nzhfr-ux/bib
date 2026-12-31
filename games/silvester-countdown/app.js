@@ -367,6 +367,7 @@
     function hit() {
       if (!st) return;
       greet();
+      node.classList.remove('hit'); void node.offsetWidth; node.classList.add('hit');   // Zappeln neu starten (ca. 0,7 s)
       FX.popBalloon(st.x, st.y, '#e0102a');
       hitRings(st.x, st.y);
     }
